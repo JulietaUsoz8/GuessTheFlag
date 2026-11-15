@@ -1,10 +1,10 @@
 import { useContext } from 'react';
-import {StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import UserContext from './UserContext';
 
 export default function PistaNombre() {
-  const datos = useContext(UserContext);
-  const nombre = datos.FlagRandom?.name;
+  const { FlagRandom, letrasReveladas } = useContext(UserContext);
+  const nombre = FlagRandom?.name;
 
   if (!nombre) return null;
 
@@ -13,7 +13,7 @@ export default function PistaNombre() {
   for (let i = 0; i < nombre.length; i++) {
     if (nombre[i] === ' ') {
       resultado += '  ';
-    } else if (datos.letrasReveladas.includes(i)) {
+    } else if (letrasReveladas.includes(i)) {
       resultado += nombre[i] + ' ';
     } else {
       resultado += '_ ';
@@ -22,28 +22,10 @@ export default function PistaNombre() {
 
   return (
     <View>
-      <Text style={styles.textoBoton}>{resultado}</Text>
+      <Text style={styles.text}>{resultado}</Text>
     </View>
   );
 }
 const styles = StyleSheet.create({
-  boton: {
-    width: 400,
-    height: 90,
-    justifyContent: 'center',
-    alignItems: 'center',
-    alignSelf: 'center',
-  },
-
-  imagenBoton: {
-    resizeMode: 'stretch',
-  },
-
-  textoBoton: {
-    textAlign: 'center',
-    textAlignVertical: 'center',
-    includeFontPadding: false,
-    fontSize: 22,
-    fontWeight: 'bold',
-  },
+  text: { color: '#435a4e', textAlign: 'center', fontFamily: 'Georgia', fontSize: 16, fontWeight: '700', letterSpacing: 2, paddingVertical: 10 },
 });

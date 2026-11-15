@@ -1,61 +1,39 @@
 
-import { useState, useEffect, useContext } from 'react';
-import { View, Text , StyleSheet} from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useContext } from 'react';
+import { View, Text, StyleSheet } from 'react-native';
 import UserContext from './UserContext';
-import { ImageBackground } from 'react-native-web';
 
 export default function LeaderBoard() {
-  const datos = useContext(UserContext);
-  const [jugadores, setJugadores] = useState([]);
-
-  useEffect(() => {
-    const cargarJugadores = async () => {
-      try {
-        const guardados = await AsyncStorage.getItem('jugadores');
-        setJugadores(guardados ? JSON.parse(guardados) : []);
-      } catch (error) {
-        console.log('Error al cargar jugadores:', error);
-      }
-    };
-
-    cargarJugadores();
-  }, []);
+  const { jugadores } = useContext(UserContext);
+  const ranking = [...jugadores].sort((a, b) => b.puntos - a.puntos).slice(0, 5);
 
   return (
-    <View>
-        <ImageBackground source={require('../assets/LeaderImg.png')} style={styles.boton}>
-      <Text style={styles.textoBoton}>Leaderboard</Text>
-
-      {jugadores
-        .sort((a, b) => b.puntos - a.puntos)
-        .map((item, index) => (
-          <Text key={index}  style={styles.textoBoton}>
-            {index + 1}. {item.jugador}: {item.puntos} puntos
-          </Text>
-        ))}
-        </ImageBackground>
+    <View style={styles.board}>
+      <View style={styles.headingRow}>
+        <Text style={styles.title}>DIARIO DE EXPLORADORES</Text>
+        <Text style={styles.caption}>MEJORES RUTAS</Text>
+      </View>
+      {ranking.length ? ranking.map((item, index) => (
+        <View key={item.jugador} style={styles.playerRow}>
+          <Text style={styles.rank}>{String(index + 1).padStart(2, '0')}</Text>
+          <Text style={styles.name}>{item.jugador}</Text>
+          <Text style={styles.score}>{item.puntos} pts</Text>
+        </View>
+      )) : (
+        <Text style={styles.empty}>Aún no hay expediciones registradas.</Text>
+      )}
     </View>
   );
 }
+
 const styles = StyleSheet.create({
-  boton: {
-    width: 400,
-    height: 90,
-    justifyContent: 'center',
-    alignItems: 'center',
-    alignSelf: 'center',
-  },
-
-  imagenBoton: {
-    resizeMode: 'stretch',
-  },
-
-  textoBoton: {
-    textAlign: 'center',
-    textAlignVertical: 'center',
-    includeFontPadding: false,
-    fontSize: 22,
-    fontWeight: 'bold',
-  },
+  board: { marginTop: 18, borderTopWidth: 1, borderColor: '#a8956c', paddingTop: 12 },
+  headingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 7 },
+  title: { color: '#3e5b51', fontSize: 10, fontWeight: '900', letterSpacing: 1.1 },
+  caption: { color: '#9b5b40', fontSize: 8, fontWeight: '800', letterSpacing: 0.8 },
+  playerRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderColor: '#bca984' },
+  rank: { width: 34, color: '#ad503a', fontFamily: 'Georgia', fontSize: 16, fontWeight: '700' },
+  name: { flex: 1, color: '#344a40', fontFamily: 'Georgia', fontSize: 14 },
+  score: { color: '#526454', fontSize: 11, fontWeight: '800' },
+  empty: { color: '#796f56', fontFamily: 'Georgia', fontSize: 13, paddingVertical: 8 },
 });

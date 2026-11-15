@@ -1,282 +1,241 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
-import ScoreBoard from './ScoreBoard'
-import LeaderBoard from './LeaderBoard'
-import Timer from './Timer'
-import GuessForm from './GuessForm'
-import JugadorLog from './JugadorLog'
-import PistaNombre from './PistaNombre'
-import Flag from './Flag'
+import { createContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {useState, useEffect} from 'react';
-import { createContext } from 'react';
-
-
 import UserContext from './UserContext';
-import { ImageBackground } from 'react-native-web';
-export default function GameProvider() {
-  //createContext + useContext, expuesto mediante un GameProvider 
-  const [modoJuego, setModoJuego] = useState('banderas');
-  //CAPITALES
-  const [capitales, setCapitales] = useState([]);
-  useEffect(() =>{
-    fetch('https://countriesnow.space/api/v0.1/countries/capital')
-     .then((response) => response.json())  
-    .then((json) =>{
-          setCapitales(json.data);
-  
-      })
-      .catch((error)=>{
-          console.error("Error", error);
-  
-      })
-  
-  },[]);
-    const [capitales4, setCapitales4] = useState([]);
-const generarOpciones = () => {
-  const correcta = capitales.find(
-    (pais) => pais.name === FlagRandom.name
-  );
 
-  if (!correcta) return;
+const FLAGS_URL = 'https://countriesnow.space/api/v0.1/countries/flag/images';
+const CAPITALS_URL = 'https://countriesnow.space/api/v0.1/countries/capital';
 
-  const incorrectas = capitales
-    .filter((pais) => pais.name !== correcta.name);
+const normalize = (value = '') => value.trim().toLocaleLowerCase();
 
-  // Elegir 3 incorrectas al azar
-  const seleccionadas = [...incorrectas]
+const getCapital = (country, capitals) => capitals.find((item) =>
+  country.iso3 && item.iso3
+    ? country.iso3 === item.iso3
+    : normalize(country.name) === normalize(item.name)
+);
+
+const makeCapitalOptions = (country, capitals) => {
+  const correct = getCapital(country, capitals);
+  if (!correct?.capital) return [];
+
+  const alternatives = capitals
+    .filter((item) => item.capital && item.iso3 !== correct.iso3)
     .sort(() => Math.random() - 0.5)
-    .slice(0, 3);
+    .slice(0, 3)
+    .map((item) => item.capital);
 
-  // Agregar la correcta y mezclar
-  const opciones = [...seleccionadas, correcta]
-    .sort(() => Math.random() - 0.5);
-
-  setCapitales4(opciones);
-};
-  
-  //API
-      const [enviado, setEnviado] = useState(false);
-
-  const [flags, setFlags] = useState([]);
-  useEffect(() =>{
-    
-      fetch(' https://countriesnow.space/api/v0.1/countries/flag/images ')
-      .then((response) => response.json())
-      .then((json) =>{
-          setFlags(json.data);
-  
-      })
-      .catch((error)=>{
-          console.error("Error", error);
-  
-      })
-  
-  },[capitales]);
-//BANDERA RANDOM
-  const [FlagRandom, setFlagRandom] = useState([] );
-const seleccionarBandera = () => {
-  if (flags.length === 0) return;
-
-  const indice = Math.floor(Math.random() * flags.length);
-  setFlagRandom(flags[indice]);
+  return [...alternatives, correct.capital].sort(() => Math.random() - 0.5);
 };
 
-//PUNTOS
+export default function GameProvider({ children }) {
+  const [modoJuego, setModoJuego] = useState('banderas');
+  const [paises, setPaises] = useState([]);
+  const [capitales, setCapitales] = useState([]);
+  const [FlagRandom, setFlagRandom] = useState(null);
+  const [capitales4, setCapitales4] = useState([]);
   const [puntos, setPuntos] = useState(0);
-
-
-
-//TIMER
   const [secondsLeft, setSecondsLeft] = useState(15);
+  const [jugador, setJugador] = useState('');
+  const [jugadores, setJugadores] = useState([]);
+  const [letrasReveladas, setLetrasReveladas] = useState([]);
+  const [enviado, setEnviado] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
+  const [cargando, setCargando] = useState(true);
+  const [errorCarga, setErrorCarga] = useState('');
 
   useEffect(() => {
-    /*let interval = null;
+    let active = true;
 
-    if (isRunning && secondsLeft > 0) {
-      interval = setInterval(() => {
-        setSecondsLeft((prev) => prev - 1);
-      }, 1000);
-    } else if (secondsLeft === 0) {
-      setIsRunning(false);
+    Promise.all([fetch(FLAGS_URL), fetch(CAPITALS_URL)])
+      .then(async ([flagsResponse, capitalsResponse]) => {
+        if (!flagsResponse.ok || !capitalsResponse.ok) {
+          throw new Error('No se pudieron cargar los datos del juego.');
+        }
+        const [flagsJson, capitalsJson] = await Promise.all([
+          flagsResponse.json(),
+          capitalsResponse.json(),
+        ]);
+        if (flagsJson.error || capitalsJson.error) {
+          throw new Error('La API no pudo devolver los países.');
+        }
+
+        if (!active) return;
+        const flags = flagsJson.data.filter((country) => country.name && country.flag);
+        const capitalData = capitalsJson.data.filter((country) => country.name);
+        setPaises(flags);
+        setCapitales(capitalData);
+        setFlagRandom(flags[Math.floor(Math.random() * flags.length)] ?? null);
+        setCargando(false);
+      })
+      .catch((error) => {
+        if (!active) return;
+        setErrorCarga(error.message || 'No se pudieron cargar los países.');
+        setCargando(false);
+      });
+
+    AsyncStorage.getItem('jugadores')
+      .then((saved) => {
+        if (active && saved) setJugadores(JSON.parse(saved));
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isRunning) return undefined;
+    const interval = setInterval(() => {
+      setSecondsLeft((current) => Math.max(0, current - 1));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [isRunning]);
+
+  useEffect(() => {
+    if (!isRunning || modoJuego !== 'capitales' || !FlagRandom?.iso3) return undefined;
+    const correct = getCapital(FlagRandom, capitales)?.capital;
+    let elapsed = 0;
+    const interval = setInterval(() => {
+      elapsed += 1;
+      if (elapsed % 5 === 0) {
+        setCapitales4((current) => {
+          const incorrect = current.filter((option) => option !== correct);
+          if (incorrect.length === 0) return current;
+          const eliminated = incorrect[Math.floor(Math.random() * incorrect.length)];
+          return current.filter((option) => option !== eliminated);
+        });
+      }
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [FlagRandom, capitales, isRunning, modoJuego]);
+
+  useEffect(() => {
+    if (!isRunning || secondsLeft !== 0) return;
+    setPuntos((current) => current - 1);
+    nextCountry();
+  }, [secondsLeft, isRunning]);
+
+  useEffect(() => {
+    if (enviado && jugador.trim()) savePlayerScore(puntos, jugador);
+  }, [puntos, enviado, jugador]);
+
+  const savePlayerScore = async (score, playerName) => {
+    if (!playerName.trim()) return;
+    try {
+      const saved = await AsyncStorage.getItem('jugadores');
+      const currentPlayers = saved ? JSON.parse(saved) : [];
+      const existing = currentPlayers.find(
+        (item) => normalize(item.jugador) === normalize(playerName)
+      );
+      const updated = existing
+        ? currentPlayers.map((item) => item === existing
+          ? { ...item, jugador: playerName.trim(), puntos: Math.max(item.puntos, score) }
+          : item)
+        : [...currentPlayers, { jugador: playerName.trim(), puntos: score }];
+      await AsyncStorage.setItem('jugadores', JSON.stringify(updated));
+      setJugadores(updated);
+    } catch (error) {
+      console.error('No se pudo guardar el ranking:', error);
     }
-// Limpia el intervalo cuando el componente se desmonte o cambie el estado
-    return () => clearInterval(interval);*/
-      if (!isRunning || secondsLeft <= 0) return;
+  };
 
-  const intervalo = setInterval(() => {
-    setSecondsLeft(prev => prev - 1);
-  }, 1000);
+  const nextCountry = () => {
+    const candidates = modoJuego === 'capitales'
+      ? paises.filter((country) => getCapital(country, capitales)?.capital)
+      : paises;
+    if (!candidates.length) return;
 
-  return () => clearInterval(intervalo);
-  }, [isRunning, secondsLeft]);
-
-const toggleTimer = () => {
-  if (secondsLeft > 0) {
-    setIsRunning((prev) => !prev);
-  }
-};  
-  const resetTimer = () => {
-    setIsRunning(false);
+    const choices = candidates.length > 1
+      ? candidates.filter((country) => country.iso3 !== FlagRandom?.iso3)
+      : candidates;
+    const next = choices[Math.floor(Math.random() * choices.length)];
+    setFlagRandom(next);
+    setCapitales4(makeCapitalOptions(next, capitales));
+    setLetrasReveladas([]);
     setSecondsLeft(15);
   };
 
-//JUGADOR(usar localstorage)
-  const [jugador, setJugador] = useState("");
-
-//REVELA UNA LETRA
-  const [LetraRandom, setLetraRandom] = useState();
-  const [letrasReveladas, setLetrasReveladas] = useState([]);
- /* useEffect(() => {
-  if (!FlagRandom?.name) return;
-
-  const intervalo = setInterval(() => {
-    generarPista();
-  }, 3000);
-
-  return () => clearInterval(intervalo);
-}, [FlagRandom, letrasReveladas]);*/
-const generarPista = () => {
-  if (!FlagRandom?.name) return;
-
-  const nombre = FlagRandom.name;
-  const disponibles = [];
-
-  for (let i = 0; i < nombre.length; i++) {
-    if (
-      nombre[i] !== " " &&
-      !letrasReveladas.includes(i)
-    ) {
-      disponibles.push(i);
+  const startGame = (name) => {
+    const trimmedName = name.trim();
+    if (!trimmedName || cargando || !paises.length) return;
+    setJugador(trimmedName);
+    setPuntos(0);
+    setSecondsLeft(15);
+    if (!FlagRandom || (modoJuego === 'capitales' && !getCapital(FlagRandom, capitales)?.capital)) {
+      nextCountry();
+    } else {
+      setCapitales4(makeCapitalOptions(FlagRandom, capitales));
     }
-  }
+    setEnviado(true);
+    setIsRunning(true);
+  };
 
-  if (disponibles.length === 0) return;
+  const guess = (answer) => {
+    if (!FlagRandom || typeof answer !== 'string') return false;
+    const correctAnswer = modoJuego === 'capitales'
+      ? getCapital(FlagRandom, capitales)?.capital
+      : FlagRandom.name;
+    if (normalize(answer) !== normalize(correctAnswer)) {
+      setPuntos((current) => current - 1);
+      return false;
+    }
+    setPuntos((current) => current + 10 + Math.max(0, secondsLeft));
+    nextCountry();
+    return true;
+  };
 
-  const indice = disponibles[
-    Math.floor(Math.random() * disponibles.length)
-  ];
+  const generarPista = () => {
+    if (secondsLeft <= 0) return;
+    setSecondsLeft((current) => Math.max(0, current - 2));
+    if (modoJuego === 'capitales') {
+      const correct = getCapital(FlagRandom, capitales)?.capital;
+      setCapitales4((current) => {
+        const incorrect = current.filter((option) => option !== correct);
+        if (!incorrect.length) return current;
+        const eliminated = incorrect[Math.floor(Math.random() * incorrect.length)];
+        return current.filter((option) => option !== eliminated);
+      });
+      return;
+    }
 
-  setLetrasReveladas((prev) => [...prev, indice]);
-};
-//GUESS
-const guess = (FlagGuessed) => {
-if(FlagGuessed.toLowerCase() == FlagRandom.name.toLowerCase()){
-  setPuntos(puntos+10);
-if(secondsLeft > 0){
-  setPuntos(puntos+secondsLeft);
-}
-NextCountry();
-}
-else{
-    setPuntos(puntos-1);
-    NextCountry();
-}
-};
-//RESET SCORE
-const Limpiar =() =>{
-  setEnviado(false);
-  setPuntos(0);
-};
-//NEXT COUNTRY
-const NextCountry = () => {
-  setIsRunning(false);
-  setSecondsLeft(15);
-  setFlagRandom(null);
-  setCapitales4([]);
-setLetrasReveladas([]);
-  setLetraRandom(null);
-  seleccionarBandera();
-};
-//GUARDADO DE DATOS
-/*const guardarDatosJugador = async () => {
-  try {
-    await AsyncStorage.setItem(jugador, puntos);
-  } catch (error) {
-    console.error('Error al guardar', error);
-  }
-};*/
-const guardarDatosJugador = async () => {
-  const datosGuardados = await AsyncStorage.getItem('jugadores');
-  const jugadores = datosGuardados ? JSON.parse(datosGuardados) : [];
+    const available = [...FlagRandom.name]
+      .map((letter, index) => ({ letter, index }))
+      .filter(({ letter, index }) => letter !== ' ' && !letrasReveladas.includes(index));
+    if (!available.length) return;
+    const hint = available[Math.floor(Math.random() * available.length)];
+    setLetrasReveladas((current) => [...current, hint.index]);
+  };
 
-  jugadores.push({ jugador, puntos });
+  const returnToMenu = async () => {
+    await savePlayerScore(puntos, jugador);
+    setIsRunning(false);
+    setEnviado(false);
+  };
 
-  await AsyncStorage.setItem('jugadores', JSON.stringify(jugadores));
-};
-const guardado = AsyncStorage.getItem("jugador");
+  const value = {
+    modoJuego,
+    setModoJuego,
+    paises,
+    capitales,
+    FlagRandom,
+    puntos,
+    secondsLeft,
+    capitales4,
+    jugadores,
+    jugador,
+    letrasReveladas,
+    enviado,
+    isRunning,
+    cargando,
+    errorCarga,
+    startGame,
+    guess,
+    nextCountry,
+    generarPista,
+    returnToMenu,
+  };
 
-
-return (
-  <View style={styles.container}>
-    {!enviado ? (
-      <JugadorLog
-        setModoJuego={setModoJuego}
-        setEnviado={setEnviado}
-        setJugador={setJugador}
-      />
-    ) : (
-      <UserContext.Provider value={{
-        FlagRandom,
-        puntos,
-        secondsLeft,
-        capitales4,
-        capitales,
-        modoJuego,
-        LetraRandom,
-        jugador,
-        guess,
-        letrasReveladas,
-        NextCountry,
-        Limpiar,
-        generarPista,
-        toggleTimer,
-        guardarDatosJugador
-      }}>
-        <Timer />
-
-        {modoJuego === 'banderas' ? (
-          <>
-            <ImageBackground
-              source={require('../assets/FlagBook.png')}
-              style={styles.fondoBandera}
-              imageStyle={styles.imagenFondo}
-              resizeMode="stretch"
-            >
-              <Flag />
-            </ImageBackground>
-            <PistaNombre />
-            <GuessForm />
-          </>
-        ) : (
-          <CapitalForm />
-        )}
-
-        <ScoreBoard />
-        <LeaderBoard />
-      </UserContext.Provider>
-    )}
-  </View>
-);}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#5a3431',
-    alignItems: 'center',
-    justifyContent: 'center',
-     contenedorBandera: {
-    alignItems: 'center',
-    alignSelf: 'center',
-  },
-
-  fondoBandera: {
-    width: 250,
-    height: 160,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+  return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
 
   imagenFondo: {
     resizeMode: 'stretch',
