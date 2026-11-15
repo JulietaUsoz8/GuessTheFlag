@@ -2,10 +2,10 @@
 import { Text, View, Pressable, TextInput, StyleSheet } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { useContext } from 'react';
-import UserContext from './UserContext';
+import GameContext from './UserContext';
 
 export default function JugadorLog() {
-  const { modoJuego, setModoJuego, startGame, cargando, errorCarga } = useContext(UserContext);
+  const { modoJuego, setModoJuego, startGame, cargando, errorCarga, retryLoad } = useContext(GameContext);
   const { control, handleSubmit } = useForm({
     defaultValues: { nombre: '' }
   });
@@ -62,11 +62,18 @@ export default function JugadorLog() {
           <Text style={[styles.modeDetail, modoJuego === 'capitales' && styles.modeDetailSelected]}>Ubica la ciudad</Text>
         </Pressable>
       </View>
-      {errorCarga ? <Text style={styles.error}>{errorCarga}</Text> : null}
+      {errorCarga ? (
+        <View style={styles.loadError}>
+          <Text style={styles.error}>{errorCarga}</Text>
+          <Pressable onPress={retryLoad} style={styles.retryButton} accessibilityRole="button">
+            <Text style={styles.retryText}>REINTENTAR CARGA</Text>
+          </Pressable>
+        </View>
+      ) : null}
       <Pressable
-        style={[styles.startButton, cargando && styles.startDisabled]}
+        style={[styles.startButton, (cargando || Boolean(errorCarga)) && styles.startDisabled]}
         onPress={handleSubmit(entrar)}
-        disabled={cargando}
+        disabled={cargando || Boolean(errorCarga)}
         accessibilityRole="button"
       >
         <Text style={styles.startText}>{cargando ? 'CARGANDO EL ATLAS…' : 'INICIAR EXPEDICIÓN  →'}</Text>
@@ -87,19 +94,22 @@ const styles = StyleSheet.create({
   entradaContenedor: {
     width: '100%',
   },
-  label: { color: '#746c53', fontSize: 9, fontWeight: '900', letterSpacing: 1.1, marginBottom: 7 },
+  label: { color: '#746c53', fontSize: 9, fontWeight: '900', letterSpacing: 0, marginBottom: 7 },
   inputFrame: { borderWidth: 1, borderColor: '#b9a77f', backgroundColor: '#f5ebd2', minHeight: 48, justifyContent: 'center', paddingHorizontal: 13 },
   inputError: { borderColor: '#aa4636' },
   input: { color: '#283e38', fontFamily: 'Georgia', fontSize: 16, paddingVertical: 11 },
   modes: { flexDirection: 'row', gap: 9, marginTop: 18 },
   modeButton: { flex: 1, minHeight: 72, borderWidth: 1, borderColor: '#b9a77f', padding: 11, justifyContent: 'center', backgroundColor: '#e5d6b3' },
   modeSelected: { backgroundColor: '#3e5e53', borderColor: '#3e5e53' },
-  modeTitle: { color: '#435b4e', fontSize: 10, fontWeight: '900', letterSpacing: 0.6 },
+  modeTitle: { color: '#435b4e', fontSize: 10, fontWeight: '900', letterSpacing: 0 },
   modeTitleSelected: { color: '#f0e2bd' },
   modeDetail: { color: '#746c53', fontFamily: 'Georgia', fontSize: 12, marginTop: 5 },
   modeDetailSelected: { color: '#d8c99f' },
   startButton: { backgroundColor: '#b64c38', minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 14, paddingHorizontal: 12 },
   startDisabled: { opacity: 0.65 },
-  startText: { color: '#fff0d4', fontSize: 11, fontWeight: '900', letterSpacing: 1.1 },
+  startText: { color: '#fff0d4', fontSize: 11, fontWeight: '900', letterSpacing: 0 },
   error: { color: '#a23e31', fontSize: 12, marginTop: 8 },
+  loadError: { width: '100%', alignItems: 'center' },
+  retryButton: { paddingVertical: 9, paddingHorizontal: 12 },
+  retryText: { color: '#426157', fontSize: 10, fontWeight: '900', letterSpacing: 0 },
 });

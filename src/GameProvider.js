@@ -1,6 +1,6 @@
-import { createContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import UserContext from './UserContext';
+import GameContext from './UserContext';
 
 const FLAGS_URL = 'https://countriesnow.space/api/v0.1/countries/flag/images';
 const CAPITALS_URL = 'https://countriesnow.space/api/v0.1/countries/capital';
@@ -41,6 +41,7 @@ export default function GameProvider({ children }) {
   const [isRunning, setIsRunning] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState('');
+  const [intentosCarga, setIntentosCarga] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -81,7 +82,7 @@ export default function GameProvider({ children }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [intentosCarga]);
 
   useEffect(() => {
     if (!isRunning) return undefined;
@@ -139,12 +140,12 @@ export default function GameProvider({ children }) {
     }
   };
 
+
   const nextCountry = () => {
     const candidates = modoJuego === 'capitales'
       ? paises.filter((country) => getCapital(country, capitales)?.capital)
       : paises;
     if (!candidates.length) return;
-
     const choices = candidates.length > 1
       ? candidates.filter((country) => country.iso3 !== FlagRandom?.iso3)
       : candidates;
@@ -212,6 +213,12 @@ export default function GameProvider({ children }) {
     setEnviado(false);
   };
 
+  const retryLoad = () => {
+    setErrorCarga('');
+    setCargando(true);
+    setIntentosCarga((current) => current + 1);
+  };
+
   const value = {
     modoJuego,
     setModoJuego,
@@ -228,6 +235,7 @@ export default function GameProvider({ children }) {
     isRunning,
     cargando,
     errorCarga,
+    retryLoad,
     startGame,
     guess,
     nextCountry,
@@ -235,9 +243,5 @@ export default function GameProvider({ children }) {
     returnToMenu,
   };
 
-  return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
-
-  imagenFondo: {
-    resizeMode: 'stretch',
-  },
-  },})
+  return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
+}

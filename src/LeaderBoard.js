@@ -1,10 +1,10 @@
 
 import { useContext } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import UserContext from './UserContext';
+import GameContext from './UserContext';
 
 export default function LeaderBoard() {
-  const { jugadores } = useContext(UserContext);
+  const { jugadores } = useContext(GameContext);
   const ranking = [...jugadores].sort((a, b) => b.puntos - a.puntos).slice(0, 5);
 
   return (
@@ -29,8 +29,8 @@ export default function LeaderBoard() {
 const styles = StyleSheet.create({
   board: { marginTop: 18, borderTopWidth: 1, borderColor: '#a8956c', paddingTop: 12 },
   headingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 7 },
-  title: { color: '#3e5b51', fontSize: 10, fontWeight: '900', letterSpacing: 1.1 },
-  caption: { color: '#9b5b40', fontSize: 8, fontWeight: '800', letterSpacing: 0.8 },
+  title: { color: '#3e5b51', fontSize: 10, fontWeight: '900', letterSpacing: 0 },
+  caption: { color: '#9b5b40', fontSize: 8, fontWeight: '800', letterSpacing: 0 },
   playerRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderColor: '#bca984' },
   rank: { width: 34, color: '#ad503a', fontFamily: 'Georgia', fontSize: 16, fontWeight: '700' },
   name: { flex: 1, color: '#344a40', fontFamily: 'Georgia', fontSize: 14 },

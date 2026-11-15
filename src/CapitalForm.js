@@ -1,6 +1,6 @@
 import { useContext } from 'react';
 import { StyleSheet, View, Text, Pressable } from 'react-native';
-import UserContext from './UserContext';
+import GameContext from './UserContext';
 
 export default function CapitalForm() {
   const {
@@ -9,7 +9,7 @@ export default function CapitalForm() {
     FlagRandom,
     generarPista,
     nextCountry,
-  } = useContext(UserContext);
+  } = useContext(GameContext);
 
   return (
     <View style={styles.container}>
@@ -48,7 +48,7 @@ const styles = StyleSheet.create({
   loading: { color: '#69715c', textAlign: 'center', padding: 14, fontFamily: 'Georgia' },
   actions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 },
   hintButton: { backgroundColor: '#426157', minHeight: 42, justifyContent: 'center', paddingHorizontal: 12 },
-  hintText: { color: '#f1e4c4', fontSize: 9, fontWeight: '900', letterSpacing: 0.4 },
+  hintText: { color: '#f1e4c4', fontSize: 9, fontWeight: '900', letterSpacing: 0 },
   passButton: { padding: 12 },
-  passText: { color: '#68715c', fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  passText: { color: '#68715c', fontSize: 9, fontWeight: '800', letterSpacing: 0 },
 });

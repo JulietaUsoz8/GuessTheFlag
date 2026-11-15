@@ -1,5 +1,5 @@
 import { createContext } from 'react';
 
-const UserContext = createContext();
+const GameContext = createContext(null);
 
-export default UserContext;
+export default GameContext;

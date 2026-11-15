@@ -1,9 +1,9 @@
 import { useContext } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import UserContext from './UserContext';
+import GameContext from './UserContext';
 
 export default function PistaNombre() {
-  const { FlagRandom, letrasReveladas } = useContext(UserContext);
+  const { FlagRandom, letrasReveladas } = useContext(GameContext);
   const nombre = FlagRandom?.name;
 
   if (!nombre) return null;
@@ -27,5 +27,5 @@ export default function PistaNombre() {
   );
 }
 const styles = StyleSheet.create({
-  text: { color: '#435a4e', textAlign: 'center', fontFamily: 'Georgia', fontSize: 16, fontWeight: '700', letterSpacing: 2, paddingVertical: 10 },
+  text: { color: '#435a4e', textAlign: 'center', fontFamily: 'Georgia', fontSize: 16, fontWeight: '700', letterSpacing: 0, paddingVertical: 10 },
 });

@@ -1,10 +1,10 @@
 import { useContext } from 'react';
-import UserContext from './UserContext';
+import GameContext from './UserContext';
 import { useForm, Controller } from 'react-hook-form';
 import { StyleSheet, Text, View, TextInput, Pressable } from 'react-native';
 
 export default function GuessForm() {
-  const datos = useContext(UserContext);
+  const datos = useContext(GameContext);
   const { control, handleSubmit, reset } = useForm({ defaultValues: { respuesta: '' } });
 
   const enviarRespuesta = (data) => {
@@ -59,9 +59,9 @@ const styles = StyleSheet.create({
   error: { color: '#a23e31', fontSize: 11, marginTop: 5 },
   actions: { flexDirection: 'row', gap: 9, marginTop: 10 },
   secondaryButton: { flex: 1, minHeight: 44, backgroundColor: '#426157', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  secondaryText: { color: '#f1e4c4', fontSize: 9, fontWeight: '900', letterSpacing: 0.4 },
+  secondaryText: { color: '#f1e4c4', fontSize: 9, fontWeight: '900', letterSpacing: 0 },
   primaryButton: { flex: 1, minHeight: 44, backgroundColor: '#b64c38', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  primaryText: { color: '#fff0d4', fontSize: 10, fontWeight: '900', letterSpacing: 0.7 },
+  primaryText: { color: '#fff0d4', fontSize: 10, fontWeight: '900', letterSpacing: 0 },
   passButton: { alignSelf: 'center', padding: 12, marginTop: 3 },
-  passText: { color: '#68715c', fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  passText: { color: '#68715c', fontSize: 9, fontWeight: '800', letterSpacing: 0 },
 });
