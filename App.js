@@ -13,96 +13,12 @@ import Timer from './src/Timer';
 import LeaderBoard from './src/LeaderBoard';
 import PistaNombre from './src/PistaNombre';
 
-function AdventureScreen() {
-  const { enviado, modoJuego, jugador, cargando, errorCarga, returnToMenu } = useContext(GameContext);
 
-  return (
-    <View style={styles.screen}>
-      <StatusBar style="dark" />
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.page}>
-          <View style={styles.topline}>
-            <Text style={styles.edition}>ATLAS DE RUTAS · VOL. 01</Text>
-            <Text style={styles.statusMark}>● EN EXPEDICIÓN</Text>
-          </View>
-
-          <View style={styles.hero}>
-            <View style={styles.heroCopy}>
-              <Text style={styles.eyebrow}>CUADERNO DEL EXPLORADOR</Text>
-              <Text style={styles.title}>La ruta{ '\n' }de las banderas</Text>
-              <Text style={styles.subtitle}>
-                {enviado ? `Explorador/a: ${jugador}` : 'Un viaje por países, mapas y capitales.'}
-              </Text>
-            </View>
-            <Svg width={108} height={108} viewBox="0 0 108 108" style={styles.compass}>
-              <Circle cx="54" cy="54" r="47" fill="none" stroke="#446b62" strokeWidth="1.5" />
-              <Circle cx="54" cy="54" r="34" fill="none" stroke="#a87645" strokeWidth="1" />
-              <Path d="M54 12 61 48 94 54 61 60 54 96 47 60 14 54 47 48Z" fill="#b84b38" />
-              <Circle cx="54" cy="54" r="5" fill="#f0e2bd" />
-              <Path d="M54 4v9M54 95v9M4 54h9M95 54h9" stroke="#344d47" strokeWidth="2" />
-            </Svg>
-          </View>
-
-          <View style={styles.routeMap}>
-            <Svg width="100%" height="100%" viewBox="0 0 700 100" preserveAspectRatio="none">
-              <Path d="M-10 69 C 80 7, 130 102, 213 49 S 350 17, 418 63 S 560 101, 710 27" fill="none" stroke="#b4834f" strokeWidth="2" strokeDasharray="5 8" />
-              <Circle cx="100" cy="48" r="7" fill="#b84b38" />
-              <Circle cx="350" cy="35" r="6" fill="#446b62" />
-              <Circle cx="600" cy="67" r="7" fill="#b84b38" />
-            </Svg>
-            <View style={styles.mapLabels}>
-              <Text style={styles.mapLabel}>SALIDA</Text>
-              <Text style={styles.mapLabel}>NUEVO DESTINO</Text>
-              <Text style={styles.mapLabel}>TESORO</Text>
-            </View>
-          </View>
-
-          {!enviado ? (
-            <JugadorLog />
-          ) : (
-            <>
-              <View style={styles.statsRow}>
-                <ScoreBoard />
-                <Timer />
-              </View>
-              <View style={styles.gamePanel}>
-                <View style={styles.panelHeading}>
-                  <Text style={styles.panelKicker}>{modoJuego === 'banderas' ? 'PUNTO DE CONTROL' : 'DESAFÍO DE CAPITAL'}</Text>
-                  <Text style={styles.panelCount}>RONDA ACTIVA</Text>
-                </View>
-                {cargando ? (
-                  <Text style={styles.feedback}>Preparando el atlas…</Text>
-                ) : errorCarga ? (
-                  <Text style={styles.feedback}>{errorCarga}</Text>
-                ) : (
-                  <>
-                    <Flag />
-                    {modoJuego === 'banderas' ? <PistaNombre /> : null}
-                    {modoJuego === 'banderas' ? <GuessForm /> : <CapitalForm />}
-                  </>
-                )}
-              </View>
-              <View style={styles.footerRow}>
-                <Pressable onPress={returnToMenu} style={styles.backButton} accessibilityRole="button">
-                  <Text style={styles.backButtonText}>←  VOLVER AL CAMPAMENTO</Text>
-                </Pressable>
-                <Text style={styles.playerTag}>JUGADOR · {jugador.toLocaleUpperCase()}</Text>
-              </View>
-              <LeaderBoard />
-            </>
-          )}
-          <Text style={styles.footerNote}>MAPAS, MARES Y FRONTERAS · EDICIÓN DE CAMPO</Text>
-        </View>
-      </ScrollView>
-    </View>
-  );
-}
 
 export default function App() {
   return (
-    <GameProvider>
-      <AdventureScreen />
-    </GameProvider>
+    <GameProvider/>
+  
   );
 }
 
