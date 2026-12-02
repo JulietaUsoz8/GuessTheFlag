@@ -17,25 +17,29 @@ import PistaNombre from './PistaNombre';
 const FLAGS_URL = 'https://countriesnow.space/api/v0.1/countries/flag/images';
 const CAPITALS_URL = 'https://countriesnow.space/api/v0.1/countries/capital';
 
+
+
 const normalize = (value = '') => value.trim().toLocaleLowerCase();
 
-const getCapital = (country, capitals) => capitals.find((item) =>
-  country.iso3 && item.iso3
-    ? country.iso3 === item.iso3
-    : normalize(country.name) === normalize(item.name)
-);
+const getCapital = (country, capitals) =>
+  capitals.find((item) =>
+    normalize(country.name) === normalize(item.name)
+  );
 
 const makeCapitalOptions = (country, capitals) => {
   const correct = getCapital(country, capitals);
   if (!correct?.capital) return [];
 
   const alternatives = capitals
-    .filter((item) => item.capital && item.iso3 !== correct.iso3)
+    .filter((item) =>
+      item.capital && normalize(item.name) !== normalize(country.name)
+    )
     .sort(() => Math.random() - 0.5)
     .slice(0, 3)
     .map((item) => item.capital);
 
-  return [...alternatives, correct.capital].sort(() => Math.random() - 0.5);
+  return [...alternatives, correct.capital]
+    .sort(() => Math.random() - 0.5);
 };
 
 export default function GameProvider({ children }) {
@@ -55,46 +59,73 @@ export default function GameProvider({ children }) {
   const [errorCarga, setErrorCarga] = useState('');
   const [intentosCarga, setIntentosCarga] = useState(0);
 
-  useEffect(() => {
-    let active = true;
+  
+useEffect(() => {
+  let active = true;
 
-    Promise.all([fetch(FLAGS_URL), fetch(CAPITALS_URL)])
-      .then(async ([flagsResponse, capitalsResponse]) => {
-        if (!flagsResponse.ok || !capitalsResponse.ok) {
-          throw new Error('No se pudieron cargar los datos del juego.');
-        }
-        const [flagsJson, capitalsJson] = await Promise.all([
-          flagsResponse.json(),
-          capitalsResponse.json(),
-        ]);
-        if (flagsJson.error || capitalsJson.error) {
-          throw new Error('La API no pudo devolver los países.');
-        }
+  const cargarDatos = async () => {
+    try {
+      const flagsResponse = await fetch(FLAGS_URL);
 
-        if (!active) return;
-        const flags = flagsJson.data.filter((country) => country.name && country.flag);
-        const capitalData = capitalsJson.data.filter((country) => country.name);
-        setPaises(flags);
-        setCapitales(capitalData);
-        setFlagRandom(flags[Math.floor(Math.random() * flags.length)] ?? null);
-        setCargando(false);
-      })
-      .catch((error) => {
-        if (!active) return;
-        setErrorCarga(error.message || 'No se pudieron cargar los países.');
-        setCargando(false);
-      });
+      if (!flagsResponse.ok) {
+        throw new Error('No se pudieron cargar las banderas.');
+      }
 
-    AsyncStorage.getItem('jugadores')
-      .then((saved) => {
-        if (active && saved) setJugadores(JSON.parse(saved));
-      })
-      .catch(() => {});
+      const flagsJson = await flagsResponse.json();
 
-    return () => {
-      active = false;
-    };
-  }, [intentosCarga]);
+      const capitalsResponse = await fetch(CAPITALS_URL);
+
+      if (!capitalsResponse.ok) {
+        throw new Error('No se pudieron cargar las capitales.');
+      }
+
+      const capitalsJson = await capitalsResponse.json();
+
+      if (flagsJson.error || capitalsJson.error) {
+        throw new Error('La API no pudo devolver los países.');
+      }
+
+      if (!active) return;
+
+      const flags = flagsJson.data.filter(
+        (country) => country.name && country.flag
+      );
+
+      const capitalData = capitalsJson.data.filter(
+        (country) => country.name
+      );
+
+      setPaises(flags);
+      setCapitales(capitalData);
+      setFlagRandom(
+        flags[Math.floor(Math.random() * flags.length)] ?? null
+      );
+
+      setCargando(false);
+
+    } catch (error) {
+      if (!active) return;
+
+      setErrorCarga(error.message || 'No se pudieron cargar los países.');
+      setCargando(false);
+    }
+  };
+
+  cargarDatos();
+
+  AsyncStorage.getItem('jugadores')
+    .then((saved) => {
+      if (active && saved) {
+        setJugadores(JSON.parse(saved));
+      }
+    })
+    .catch(() => {});
+
+  return () => {
+    active = false;
+  };
+
+}, [intentosCarga]);
 
   useEffect(() => {
     if (!isRunning) return undefined;
@@ -105,7 +136,7 @@ export default function GameProvider({ children }) {
   }, [isRunning]);
 
   useEffect(() => {
-    if (!isRunning || modoJuego !== 'capitales' || !FlagRandom?.iso3) return undefined;
+    if (!isRunning || modoJuego !== 'capitales' || !normalize(FlagRandom?.name)) return undefined;
     const correct = getCapital(FlagRandom, capitales)?.capital;
     let elapsed = 0;
     const interval = setInterval(() => {
@@ -159,7 +190,7 @@ export default function GameProvider({ children }) {
       : paises;
     if (!candidates.length) return;
     const choices = candidates.length > 1
-      ? candidates.filter((country) => country.iso3 !== FlagRandom?.iso3)
+      ? candidates.filter((country) => normalize(country.name) !== normalize(FlagRandom?.name))
       : candidates;
     const next = choices[Math.floor(Math.random() * choices.length)];
     setFlagRandom(next);
@@ -262,10 +293,7 @@ function AdventureScreen() {
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.page}>
-          <View style={styles.topline}>
-            <Text style={styles.edition}>ATLAS DE RUTAS · VOL. 01</Text>
-            <Text style={styles.statusMark}>● EN EXPEDICIÓN</Text>
-          </View>
+          
 
           <View style={styles.hero}>
             <View style={styles.heroCopy}>
